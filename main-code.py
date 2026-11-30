@@ -38,25 +38,31 @@ class Touche:
             pygame.draw.rect(surface, "green", self.rect)
 
 # Initialisation des variables
-touches1=Touche("repo", (80, 110), 22)
-touches2=Touche("repo", (260, 110), 23)
-touches3=Touche("repo", (440, 110), 24)
+touches1=Touche("repo", (80, screen_h/2), 22)
+touches2=Touche("repo", (260, screen_h/2), 23)
+touches3=Touche("repo", (440, screen_h/2), 24)
 
 
 # Global
 play = True
+menu = True
+form = False
+guitar = False
+font = pygame.font.Font(None, 32)
+titre = pygame.font.Font(None, 120)
+croix = pygame.image.load("croix.png").convert_alpha()
+croix_redim = pygame.transform.scale(croix, (60, 60))
+croix_rect = croix_redim.get_rect(center=(screen_w-60, 60))
 
 # Formulaire
-font = pygame.font.Font(None, 32)
 champ_id_actif = False
 champ_pw_actif = False
 id_input = ""
 pw_input = ""
-form = False
-guitar = False
+connexion = True
+creation = False
 
 # Menu
-menu = True
 largeur_bouton = 280
 hauteur_bouton = 60
 espacement = 16
@@ -129,7 +135,7 @@ while play:
         screen.blit(texte, texte.get_rect(center=pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).center))
         
         pygame.draw.rect(screen, ("grey"), pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton), border_radius=12)
-        texte = font.render("S'identifier", True, (255, 255, 255))
+        texte = font.render("Se connecter", True, (255, 255, 255))
         screen.blit(texte, texte.get_rect(center=pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).center))
 
         # Mise à jour de l'affichage
@@ -142,16 +148,17 @@ while play:
     while form:
         # Variables
         position_souris = pygame.mouse.get_pos()
+        redirect = font.render("Créer un compte", True, "black")
 
         # Evenements
         for event in pygame.event.get():
             # Quitter le jeu
             if event.type == pygame.QUIT:
                 form = False
-            elif event.type == pygame.KEYDOWN:
+            if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     form = False
-            elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.type == pygame.MOUSEBUTTONDOWN:
                 champ_id_actif = pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton).collidepoint(event.pos)
                 champ_pw_actif = pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).collidepoint(event.pos)
             if event.type == pygame.KEYDOWN and champ_id_actif:
@@ -176,11 +183,30 @@ while play:
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
             elif pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+            elif pygame.Rect(redirect.get_rect(center=(screen_w/2,y3 + hauteur_bouton + 2*espacement))).collidepoint(position_souris):
+                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    connexion = not(connexion)
+                    creation = not(creation)
+            elif pygame.Rect(croix_rect).collidepoint(position_souris):
+                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    form = False
+                    menu = True
             else:
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
 
         # Affichage
         screen.fill("white")
+
+        if connexion:
+            title = titre.render("Connexion", True, "black")
+        else:
+            title = titre.render("Créer un compte", True, "black")
+
+        screen.blit(title, title.get_rect(center=(screen_w/2,y1/2)))
+
+        screen.blit(redirect, redirect.get_rect(center=(screen_w/2,y3 + hauteur_bouton + 2*espacement)))
 
         if champ_id_actif == False and id_input == "":
             txt_id = font.render("Identifiant", True, "black")
@@ -198,9 +224,14 @@ while play:
         pygame.draw.rect(screen, "blue" if champ_pw_actif else "gray", pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton), 2, border_radius=12)
         screen.blit(txt_pw, txt_pw.get_rect(center=pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).center))
 
+        if connexion:
+            btn = font.render("Se connecter", True, "white")
+        else:
+            btn = font.render("Créer", True, "white")
         pygame.draw.rect(screen, "green", pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton), border_radius=12)
-        texte = font.render("Envoyer", True, "white")
-        screen.blit(texte, texte.get_rect(center=pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).center))
+        screen.blit(btn, btn.get_rect(center=pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).center))
+
+        screen.blit(croix_redim, croix_rect)
 
         # Mise à jour de l'affichage
         pygame.display.flip()
@@ -212,12 +243,14 @@ while play:
         
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                pygame.quit()
-                sys.exit()
-                ecran.fill("black")
+                guitar = False
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    guitar = False
 
+        screen.fill("white")
         for touche in [touches1, touches2, touches3]:
-            touche.dessiner(ecran)
+            touche.dessiner(screen)
 
         pygame.display.flip() 
         clock.tick(60)
@@ -274,26 +307,3 @@ pygame.mixer.music.play()
 
 while pygame.mixer.music.get_busy():
     time.sleep(0.5)"""
-
-
-
-
-
-
-
-
-
-
-while guitar:
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            pygame.quit()
-            sys.exit()
-
-    ecran.fill("black")
-
-    for touche in [touches1, touches2, touches3]:
-        touche.dessiner(ecran)
-
-    pygame.display.flip()
-    clock.tick(60)
