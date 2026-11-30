@@ -1,6 +1,7 @@
 import pygame
 import sqlite3
 import time
+import sys
 #import RPI.GPIO as GPIO
 #from grove.grove_button import GroveButton
 
@@ -19,7 +20,28 @@ pygame.display.set_caption("Guitar Hero")
 # Horloge pour contrôler les FPS (images par seconde)
 clock = pygame.time.Clock()
 
+
+#Classe pour les touches
+class Touche:
+    def __init__(self, etat, position,pin):
+        self.etat = etat
+        self.position = position
+        self.rect = pygame.Rect(position[0], position[1], 80, 80)
+        self.pin = pin
+
+    def dessiner(self, surface):
+        if self.etat == "repo":
+            pygame.draw.rect(surface, "grey", self.rect)
+        elif self.etat == "presque":
+            pygame.draw.rect(surface, "yellow", self.rect)
+        elif self.etat == "perfect":
+            pygame.draw.rect(surface, "green", self.rect)
+
 # Initialisation des variables
+touches1=Touche("repo", (80, 110), 22)
+touches2=Touche("repo", (260, 110), 23)
+touches3=Touche("repo", (440, 110), 24)
+
 
 # Global
 play = True
@@ -31,6 +53,7 @@ champ_pw_actif = False
 id_input = ""
 pw_input = ""
 form = False
+guitar = False
 
 # Menu
 menu = True
@@ -79,6 +102,10 @@ while play:
                     menu = False
             if pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
+                    menu = False
+                    guitar = True
             elif pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
             elif pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
@@ -181,6 +208,20 @@ while play:
         # Limite à 60 images par seconde
         clock.tick(60)
 
+    while guitar:
+        
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+                ecran.fill("black")
+
+        for touche in [touches1, touches2, touches3]:
+            touche.dessiner(ecran)
+
+        pygame.display.flip() 
+        clock.tick(60)
+
     # Mise à jour de l'affichage
     pygame.display.flip()
     
@@ -235,3 +276,24 @@ while pygame.mixer.music.get_busy():
     time.sleep(0.5)"""
 
 
+
+
+
+
+
+
+
+
+while guitar:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+
+    ecran.fill("black")
+
+    for touche in [touches1, touches2, touches3]:
+        touche.dessiner(ecran)
+
+    pygame.display.flip()
+    clock.tick(60)
