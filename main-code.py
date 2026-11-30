@@ -44,6 +44,8 @@ touches3=Touche("repo", (440, screen_h/2), 24)
 
 
 # Global
+BDD = sqlite3.connect("BDD_GH.db")
+cursor = conn.cursor()
 play = True
 menu = True
 form = False
@@ -262,12 +264,30 @@ while play:
     clock.tick(60)
 
 # Fermeture propre
+cursor.close()
+BDD.close()
 pygame.quit()
 
 
 
 
 
+
+
+#partie de Alex
+
+"""# 3. Insertion avec paramètres (évite l'injection SQL)
+cursor.execute(
+    "INSERT INTO produits (nom, prix) VALUES (?, ?)",
+    ("Croissant au beurre", 1.40)
+)
+conn.commit()  # Obligatoire pour enregistrer les modifications
+
+# 4. Lecture des données
+cursor.execute("SELECT id, nom, prix FROM produits WHERE prix < ?", (2.0,))
+resultats = cursor.fetchall()
+for ligne in resultats:
+    print(ligne)"""
 
 
 
