@@ -37,15 +37,27 @@ class Touche:
         elif self.etat == "perfect":
             pygame.draw.rect(surface, "green", self.rect)
 
-# Initialisation des variables
-touches1=Touche("repo", (80, screen_h/2), 22)
-touches2=Touche("repo", (260, screen_h/2), 23)
-touches3=Touche("repo", (440, screen_h/2), 24)
+# Initialisation des variables pour les touches
 
+largeur_touche=80
+longeur_touche=280
+espacement_touche= (screen_w-(3*largeur_touche))/4
+
+x_touches = (screen_w ) // 2
+y_touches = (screen_h) // 2
+
+x1=x_touches -1 * (largeur_touche + espacement_touche)
+x2=x_touches + 0 * (largeur_touche + espacement_touche)
+x3=x_touches + 1 * (largeur_touche + espacement_touche)
+
+
+touches1=Touche("repo", (x1, y_touches), 22)
+touches2=Touche("presque", (x2, y_touches), 23)
+touches3=Touche("perfect", (x3, y_touches), 24)
 
 # Global
 BDD = sqlite3.connect("BDD_GH.db")
-cursor = conn.cursor()
+cursor = BDD.cursor()
 play = True
 menu = True
 form = False
@@ -55,6 +67,8 @@ titre = pygame.font.Font(None, 120)
 croix = pygame.image.load("croix.png").convert_alpha()
 croix_redim = pygame.transform.scale(croix, (60, 60))
 croix_rect = croix_redim.get_rect(center=(screen_w-60, 60))
+image_lvl1 = pygame.image.load("1er_image_de_fond.jpeg")
+image_lvl1_redim = pygame.transform.scale(image_lvl1, (screen_w, screen_h))
 
 # Formulaire
 champ_id_actif = False
@@ -150,7 +164,6 @@ while play:
     while form:
         # Variables
         position_souris = pygame.mouse.get_pos()
-        redirect = font.render("Créer un compte", True, "black")
 
         # Evenements
         for event in pygame.event.get():
@@ -208,6 +221,11 @@ while play:
 
         screen.blit(title, title.get_rect(center=(screen_w/2,y1/2)))
 
+        if connexion:
+            redirect = font.render("Créer un compte", True, "black")
+        else:
+            redirect = font.render("Se connecter", True, "black")
+
         screen.blit(redirect, redirect.get_rect(center=(screen_w/2,y3 + hauteur_bouton + 2*espacement)))
 
         if champ_id_actif == False and id_input == "":
@@ -246,11 +264,13 @@ while play:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 guitar = False
+                pygame.quit()
+                sys.exit()
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     guitar = False
+        screen.blit(image_lvl1_redim, (0, 0))
 
-        screen.fill("white")
         for touche in [touches1, touches2, touches3]:
             touche.dessiner(screen)
 
