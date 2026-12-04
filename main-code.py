@@ -56,8 +56,10 @@ touches2=Touche("presque", (x2, y_touches), 23)
 touches3=Touche("perfect", (x3, y_touches), 24)
 
 # Global
+erreur = ""
 BDD = sqlite3.connect("BDD_GH.db")
 cursor = BDD.cursor()
+compte = {"id" : None, "pw" : None}
 play = True
 menu = True
 form = False
@@ -131,11 +133,12 @@ while play:
             elif pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
             elif pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
-                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
-                if event.type == pygame.MOUSEBUTTONDOWN:
-                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-                    menu = False
-                    form = True
+                if compte["id"] == None:
+                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+                    if event.type == pygame.MOUSEBUTTONDOWN:
+                        pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
+                        menu = False
+                        form = True
             else:
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
 
@@ -149,10 +152,14 @@ while play:
         pygame.draw.rect(screen, ("grey"), pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton), border_radius=12)
         texte = font.render("Voir les scores", True, (255, 255, 255))
         screen.blit(texte, texte.get_rect(center=pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).center))
-        
-        pygame.draw.rect(screen, ("grey"), pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton), border_radius=12)
-        texte = font.render("Se connecter", True, (255, 255, 255))
-        screen.blit(texte, texte.get_rect(center=pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).center))
+
+        if compte["id"] == None:
+            pygame.draw.rect(screen, ("grey"), pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton), border_radius=12)
+            texte = font.render("Se connecter", True, (255, 255, 255))
+            screen.blit(texte, texte.get_rect(center=pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).center))
+
+        affichage_compte = font.render(compte["id"], True, (0, 0, 0))
+        screen.blit(affichage_compte, affichage_compte.get_rect(center=(60, screen_h-60)))
 
         # Mise à jour de l'affichage
         pygame.display.flip()
@@ -198,11 +205,36 @@ while play:
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
             elif pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    if creation:
+                        liste_id = [elem[0] for elem in cursor.execute("SELECT ID FROM users").fetchall()]
+                        if id_input != "" and pw_input != "" and not(id_input in liste_id):
+                            cursor.execute(
+                                "INSERT INTO users (ID, Password) VALUES (?, ?)",
+                                (id_input, pw_input)
+                            )
+                            BDD.commit()
+                            compte["id"] = id_input
+                            compte["pw"] = pw_input
+                            form = False
+                            menu = True
+                    if connexion:
+                        if id_input != "" and pw_input != "":
+                            liste_id = [elem[0] for elem in cursor.execute("SELECT ID FROM users").fetchall()]
+                            if id_input in liste_id:
+                                mdp = (cursor.execute("SELECT Password FROM users WHERE ID = ?", (id_input,)).fetchone())[0]
+                                if mdp == pw_input:
+                                    compte["id"] = id_input
+                                    compte["pw"] = pw_input
+                                    form = False
+                                    menu = True
             elif pygame.Rect(redirect.get_rect(center=(screen_w/2,y3 + hauteur_bouton + 2*espacement))).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     connexion = not(connexion)
                     creation = not(creation)
+                    id_input = ""
+                    pw_input = ""
             elif pygame.Rect(croix_rect).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
                 if event.type == pygame.MOUSEBUTTONDOWN:
