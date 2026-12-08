@@ -147,6 +147,11 @@ while play:
                         pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                         menu = False
                         form = True
+                else:
+                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+                    if event.type == pygame.MOUSEBUTTONDOWN:
+                        compte["id"] = None
+                        compte["pw"] = None
             else:
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
 
@@ -164,6 +169,10 @@ while play:
         if compte["id"] == None:
             pygame.draw.rect(screen, ("grey"), pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton), border_radius=12)
             texte = font.render("Se connecter", True, (255, 255, 255))
+            screen.blit(texte, texte.get_rect(center=pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).center))
+        else:
+            pygame.draw.rect(screen, ("red"), pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton), border_radius=12)
+            texte = font.render("Se déconnecter", True, (255, 255, 255))
             screen.blit(texte, texte.get_rect(center=pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).center))
 
         affichage_compte = font.render(compte["id"], True, (0, 0, 0))
@@ -252,7 +261,7 @@ while play:
                                 else:
                                     erreur_pw[1] = True
                             else:
-                                erreur_existe[1] = True
+                                erreur_[1] = True
                         else:
                             erreur_valide[1] = True
                     id_input = ""
