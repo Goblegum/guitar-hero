@@ -10,7 +10,6 @@ pygame.init()
 info = pygame.display.Info()
 
 # Création de la fenêtre de jeu (largeur, hauteur)
-
 screen_w = info.current_w
 screen_h = info.current_h
 
@@ -38,7 +37,6 @@ class Touche:
             pygame.draw.rect(surface, "green", self.rect)
 
 # Initialisation des variables pour les touches
-
 largeur_touche=80
 longeur_touche=280
 espacement_touche= (screen_w-(3*largeur_touche))/4
@@ -180,9 +178,11 @@ while play:
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     form = False
+            #Champ d'écriture
             if event.type == pygame.MOUSEBUTTONDOWN:
                 champ_id_actif = pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton).collidepoint(event.pos)
                 champ_pw_actif = pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).collidepoint(event.pos)
+            #Ecriture
             if event.type == pygame.KEYDOWN and champ_id_actif:
                 if event.key == (pygame.K_RETURN or pygame.K_KP_ENTER):
                     champ_id_actif = False
@@ -199,10 +199,12 @@ while play:
                 else:
                     if event.unicode.isprintable():
                         pw_input += event.unicode
+            #Survole de la souris
             if pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
             elif pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+            #Clic sur le bouton de validation
             elif pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
                 if event.type == pygame.MOUSEBUTTONDOWN:
@@ -228,6 +230,7 @@ while play:
                                     compte["pw"] = pw_input
                                     form = False
                                     menu = True
+            #Clic sur le bouton bascule connexion/création
             elif pygame.Rect(redirect.get_rect(center=(screen_w/2,y3 + hauteur_bouton + 2*espacement))).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
                 if event.type == pygame.MOUSEBUTTONDOWN:
@@ -235,17 +238,20 @@ while play:
                     creation = not(creation)
                     id_input = ""
                     pw_input = ""
+            #Clic sur la croix
             elif pygame.Rect(croix_rect).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     form = False
                     menu = True
+            #Souris normale
             else:
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
 
         # Affichage
         screen.fill("white")
 
+        #Titre de la page
         if connexion:
             title = titre.render("Connexion", True, "black")
         else:
@@ -253,13 +259,14 @@ while play:
 
         screen.blit(title, title.get_rect(center=(screen_w/2,y1/2)))
 
+        #Bouton de bascule connexion/création
         if connexion:
             redirect = font.render("Créer un compte", True, "black")
         else:
             redirect = font.render("Se connecter", True, "black")
-
         screen.blit(redirect, redirect.get_rect(center=(screen_w/2,y3 + hauteur_bouton + 2*espacement)))
 
+        #Affichage des textes
         if champ_id_actif == False and id_input == "":
             txt_id = font.render("Identifiant", True, "black")
         else:
@@ -270,12 +277,15 @@ while play:
         else:
             txt_pw = font.render(pw_input, True, "black")
 
+        #Champ identifiant
         pygame.draw.rect(screen, "blue" if champ_id_actif else "gray", pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton), 2, border_radius=12)
         screen.blit(txt_id, txt_id.get_rect(center=pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton).center))
 
+        #Champ mot de passe
         pygame.draw.rect(screen, "blue" if champ_pw_actif else "gray", pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton), 2, border_radius=12)
         screen.blit(txt_pw, txt_pw.get_rect(center=pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).center))
 
+        #Bouton de validation/envoi des donées
         if connexion:
             btn = font.render("Se connecter", True, "white")
         else:
@@ -283,6 +293,7 @@ while play:
         pygame.draw.rect(screen, "green", pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton), border_radius=12)
         screen.blit(btn, btn.get_rect(center=pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).center))
 
+        #Croix pour revenir au menu
         screen.blit(croix_redim, croix_rect)
 
         # Mise à jour de l'affichage
@@ -322,24 +333,6 @@ pygame.quit()
 
 
 
-
-
-
-
-#partie de Alex
-
-"""# 3. Insertion avec paramètres (évite l'injection SQL)
-cursor.execute(
-    "INSERT INTO produits (nom, prix) VALUES (?, ?)",
-    ("Croissant au beurre", 1.40)
-)
-conn.commit()  # Obligatoire pour enregistrer les modifications
-
-# 4. Lecture des données
-cursor.execute("SELECT id, nom, prix FROM produits WHERE prix < ?", (2.0,))
-resultats = cursor.fetchall()
-for ligne in resultats:
-    print(ligne)"""
 
 
 
