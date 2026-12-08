@@ -5,6 +5,12 @@ import sys
 #import RPI.GPIO as GPIO
 #from grove.grove_button import GroveButton
 
+"""
+Compte test:
+ID : Test
+MDP : blabla
+"""
+
 # Initialisation de Pygame
 pygame.init()
 info = pygame.display.Info()
@@ -54,7 +60,6 @@ touches2=Touche("presque", (x2, y_touches), 23)
 touches3=Touche("perfect", (x3, y_touches), 24)
 
 # Global
-erreur = ""
 BDD = sqlite3.connect("BDD_GH.db")
 cursor = BDD.cursor()
 compte = {"id" : None, "pw" : None}
@@ -77,6 +82,10 @@ id_input = ""
 pw_input = ""
 connexion = True
 creation = False
+erreur_id = [font.render("Cet identifiant existe deja.", True, "red"),False]
+erreur_existe = [font.render("Cet identifiant n'existe pas.", True, "red"),False]
+erreur_valide = [font.render("Veuillez entrer une valeur valide.", True, "red"),False]
+erreur_pw = [font.render("Mot de passe incorrect.", True, "red"),False]
 
 # Menu
 largeur_bouton = 280
@@ -90,6 +99,7 @@ y_menu = (screen_h - hauteur_menu) // 2
 y1 = y_menu + 0 * (hauteur_bouton + espacement)
 y2 = y_menu + 1 * (hauteur_bouton + espacement)
 y3 = y_menu + 2 * (hauteur_bouton + espacement)
+y4 = y_menu + 4 * (hauteur_bouton + espacement)
 
 # Boucle principale du jeu
 while play:
@@ -208,18 +218,27 @@ while play:
             elif pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
                 if event.type == pygame.MOUSEBUTTONDOWN:
+                    erreur_id[1] = False
+                    erreur_valide[1] = False
+                    erreur_pw[1] = False
+                    erreur_existe[1] = False
                     if creation:
                         liste_id = [elem[0] for elem in cursor.execute("SELECT ID FROM users").fetchall()]
-                        if id_input != "" and pw_input != "" and not(id_input in liste_id):
-                            cursor.execute(
-                                "INSERT INTO users (ID, Password) VALUES (?, ?)",
-                                (id_input, pw_input)
-                            )
-                            BDD.commit()
-                            compte["id"] = id_input
-                            compte["pw"] = pw_input
-                            form = False
-                            menu = True
+                        if id_input != "" and pw_input != "":
+                            if not(id_input in liste_id):
+                                cursor.execute(
+                                    "INSERT INTO users (ID, Password) VALUES (?, ?)",
+                                    (id_input, pw_input)
+                                )
+                                BDD.commit()
+                                compte["id"] = id_input
+                                compte["pw"] = pw_input
+                                form = False
+                                menu = True
+                            else:
+                                erreur_id[1] = True
+                        else:
+                            erreur_valide[1] = True
                     if connexion:
                         if id_input != "" and pw_input != "":
                             liste_id = [elem[0] for elem in cursor.execute("SELECT ID FROM users").fetchall()]
@@ -230,10 +249,22 @@ while play:
                                     compte["pw"] = pw_input
                                     form = False
                                     menu = True
+                                else:
+                                    erreur_pw[1] = True
+                            else:
+                                erreur_existe[1] = True
+                        else:
+                            erreur_valide[1] = True
+                    id_input = ""
+                    pw_input = ""
             #Clic sur le bouton bascule connexion/création
             elif pygame.Rect(redirect.get_rect(center=(screen_w/2,y3 + hauteur_bouton + 2*espacement))).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
                 if event.type == pygame.MOUSEBUTTONDOWN:
+                    erreur_id[1] = False
+                    erreur_valide[1] = False
+                    erreur_pw[1] = False
+                    erreur_existe[1] = False
                     connexion = not(connexion)
                     creation = not(creation)
                     id_input = ""
@@ -242,6 +273,10 @@ while play:
             elif pygame.Rect(croix_rect).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
                 if event.type == pygame.MOUSEBUTTONDOWN:
+                    erreur_id[1] = False
+                    erreur_valide[1] = False
+                    erreur_pw[1] = False
+                    erreur_existe[1] = False
                     form = False
                     menu = True
             #Souris normale
@@ -295,6 +330,16 @@ while play:
 
         #Croix pour revenir au menu
         screen.blit(croix_redim, croix_rect)
+
+        #Affichage de l'erreur
+        if erreur_pw[1]:
+            screen.blit(erreur_pw[0],erreur_pw[0].get_rect(center=pygame.Rect(x_menu, y4, largeur_bouton, hauteur_bouton).center))
+        elif erreur_valide[1]:
+            screen.blit(erreur_valide[0],erreur_valide[0].get_rect(center=pygame.Rect(x_menu, y4, largeur_bouton, hauteur_bouton).center))
+        elif erreur_id[1]:
+            screen.blit(erreur_id[0],erreur_id[0].get_rect(center=pygame.Rect(x_menu, y4, largeur_bouton, hauteur_bouton).center))
+        elif erreur_existe[1]:
+            screen.blit(erreur_existe[0],erreur_existe[0].get_rect(center=pygame.Rect(x_menu, y4, largeur_bouton, hauteur_bouton).center))
 
         # Mise à jour de l'affichage
         pygame.display.flip()
