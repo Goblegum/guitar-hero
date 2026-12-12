@@ -72,8 +72,15 @@ titre = pygame.font.Font(None, 120)
 croix = pygame.image.load("croix.png").convert_alpha()
 croix_redim = pygame.transform.scale(croix, (60, 60))
 croix_rect = croix_redim.get_rect(center=(screen_w-60, 60))
+
 image_lvl1 = pygame.image.load("1er_image_de_fond.jpeg")
 image_lvl1_redim = pygame.transform.scale(image_lvl1, (screen_w, screen_h))
+
+image_conexion = pygame.image.load("img_fond_conex.jpeg")
+image_conexion_redim = pygame.transform.scale(image_conexion, (screen_w, screen_h))
+
+image_creation = pygame.image.load("img_fond_crea_compte.jpeg")
+image_creation_redim = pygame.transform.scale(image_creation, (screen_w, screen_h))
 
 # Formulaire
 champ_id_actif = False
@@ -298,16 +305,20 @@ while play:
         #Titre de la page
         if connexion:
             title = titre.render("Connexion", True, "black")
+            screen.blit(image_conexion_redim, (0, 0))
         else:
             title = titre.render("Créer un compte", True, "black")
+            screen.blit(image_creation_redim, (0, 0))
 
         screen.blit(title, title.get_rect(center=(screen_w/2,y1/2)))
 
         #Bouton de bascule connexion/création
         if connexion:
             redirect = font.render("Créer un compte", True, "black")
+            screen.blit(image_conexion_redim, (0, 0))
         else:
             redirect = font.render("Se connecter", True, "black")
+            screen.blit(image_creation_redim, (0, 0))
         screen.blit(redirect, redirect.get_rect(center=(screen_w/2,y3 + hauteur_bouton + 2*espacement)))
 
         #Affichage des textes
