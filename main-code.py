@@ -77,6 +77,7 @@ play = True
 menu = True
 form = False
 guitar = False
+pour_temps = False
 font = pygame.font.Font(None, 32)
 titre = pygame.font.Font(None, 120)
 fleche = pygame.image.load("fleche.png").convert_alpha()
@@ -158,6 +159,7 @@ while play:
                     pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                     menu = False
                     guitar = True
+                    pour_temps = True
             elif pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
             elif pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
@@ -385,6 +387,9 @@ while play:
         clock.tick(60)
 
     while guitar:
+        if pour_temps:
+            start_time = pygame.time.get_ticks()
+            pour_temps = False
         # Evenements
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -402,12 +407,12 @@ while play:
             touche.dessiner(screen)
 
         #decompte quand on viens de cliquer sur jouer
-        if pygame.time.get_ticks() < 3000:
-            decompte = titre.render(str(3 - pygame.time.get_ticks() // 1000), True, "black")
+        if (pygame.time.get_ticks() - start_time) < 3000:
+            decompte = titre.render(str(3 - (pygame.time.get_ticks()-start_time )// 1000), True, "black")
             screen.blit(decompte, decompte.get_rect(center=(screen_w / 2, screen_h / 2)))
 
         #lancement de la musique après le décompte
-        if pygame.time.get_ticks() >= 3000 and pygame.time.get_ticks() < 4000:
+        if pygame.time.get_ticks() >= 3000 and (pygame.time.get_ticks() - start_time) < 4000:
             jouer_musique()
 
         # Mise à jour de l'affichage
