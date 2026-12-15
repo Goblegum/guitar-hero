@@ -43,6 +43,15 @@ class Touche:
             pygame.draw.rect(surface, "green", self.rect)
 
 
+
+
+
+#fonction pour jouer la musique
+def jouer_musique():
+    pygame.mixer.init()
+    pygame.mixer.music.load("ACDC - Highway to Hell (Official Video).mp3") 
+    pygame.mixer.music.play()
+
 # Initialisation des variables pour les touches
 largeur_touche=80
 longeur_touche=280
@@ -391,6 +400,15 @@ while play:
 
         for touche in [touches1, touches2, touches3]:
             touche.dessiner(screen)
+
+        #decompte quand on viens de cliquer sur jouer
+        if pygame.time.get_ticks() < 3000:
+            decompte = titre.render(str(3 - pygame.time.get_ticks() // 1000), True, "black")
+            screen.blit(decompte, decompte.get_rect(center=(screen_w / 2, screen_h / 2)))
+
+        #lancement de la musique après le décompte
+        if pygame.time.get_ticks() >= 3000 and pygame.time.get_ticks() < 4000:
+            jouer_musique()
 
         # Mise à jour de l'affichage
         pygame.display.flip() 
