@@ -42,6 +42,7 @@ class Touche:
         elif self.etat == "perfect":
             pygame.draw.rect(surface, "green", self.rect)
 
+
 # Initialisation des variables pour les touches
 largeur_touche=80
 longeur_touche=280
@@ -81,6 +82,9 @@ image_conexion_redim = pygame.transform.scale(image_conexion, (screen_w, screen_
 
 image_creation = pygame.image.load("img_fond_crea_compte.jpeg")
 image_creation_redim = pygame.transform.scale(image_creation, (screen_w, screen_h))
+
+image_menu = pygame.image.load("img_fond_menu.jpeg")
+image_menu_redim = pygame.transform.scale(image_menu, (screen_w, screen_h))
 
 # Formulaire
 champ_id_actif = False
@@ -163,7 +167,8 @@ while play:
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
 
         # Affichage
-        screen.fill("white")
+        screen.blit(image_menu_redim, (0, 0))
+
 
         pygame.draw.rect(screen, ("blue"), pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton), border_radius=12)
         texte = font.render("Jouer", True, (255, 255, 255))
