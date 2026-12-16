@@ -2,7 +2,7 @@ import pygame
 import sqlite3
 import time
 import sys
-#import RPI.GPIO as GPIO
+#import RPi.GPIO as GPIO
 #from grove.grove_button import GroveButton
 
 """
@@ -30,26 +30,43 @@ clock = pygame.time.Clock()
 class Touche:
     def __init__(self, etat, position,pin):
         self.etat = etat
+        self.position_initiale = position
         self.position = position
         self.rect = pygame.Rect(position[0], position[1], 80, 80)
         self.pin = pin
 
     def dessiner(self, surface):
-        if self.etat == "repo":
-            pygame.draw.rect(surface, "grey", self.rect)
-        elif self.etat == "presque":
+        #methode pour dessiner la touche sur l'écran
+        if self.etat == "presque":
             pygame.draw.rect(surface, "yellow", self.rect)
         elif self.etat == "perfect":
             pygame.draw.rect(surface, "green", self.rect)
 
+    
+    def changer_etat(self, nouvel_etat):
+        #methode pour changer l'état de la touche
+        self.etat = nouvel_etat
+        if nouvel_etat == "presque":
+            self.position = (self.position_initiale[0], screen_h)
+            self.rect = pygame.Rect(self.position[0], self.position[1], 80, 280)
+
+    
+    def est_appuyee(self):
+        #methode pour vérifier si la touche est pressée
+        return GPIO.input(self.pin) == GPIO.HIGH
+
+    #methode pour mettre la touche en haut et la mettre dans l'etat "presque"
+
+    
 
 
 
 
-#fonction pour jouer la musique
+
+#fonction pour jouer la musique avec le speaker du raspberry pi
 def jouer_musique():
     pygame.mixer.init()
-    pygame.mixer.music.load("ACDC - Highway to Hell (Official Video).mp3") 
+    pygame.mixer.music.load("ACDC - Highway to Hell (Official Video).mp3")
     pygame.mixer.music.play()
 
 # Initialisation des variables pour les touches
@@ -390,6 +407,7 @@ while play:
         if pour_temps:
             start_time = pygame.time.get_ticks()
             pour_temps = False
+            score=0
         # Evenements
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -405,6 +423,7 @@ while play:
 
         for touche in [touches1, touches2, touches3]:
             touche.dessiner(screen)
+        pygame.draw.line(screen, (0, 0, 0), (0, y_touches), (screen_w, y_touches), 2)
 
         #decompte quand on viens de cliquer sur jouer
         if (pygame.time.get_ticks() - start_time) < 3000:
