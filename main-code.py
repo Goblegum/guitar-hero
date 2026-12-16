@@ -93,18 +93,19 @@ compte = {"id" : None, "pw" : None}
 play = True
 menu = True
 form = False
-
 #RICHARD
 scores = False
-
-
 guitar = False
 pour_temps = False
 font = pygame.font.Font(None, 32)
 titre = pygame.font.Font(None, 120)
+
 fleche = pygame.image.load("fleche.png").convert_alpha()
 fleche_redim = pygame.transform.scale(fleche, (100, 100))
 fleche_rect = fleche_redim.get_rect(center=(100,100))
+
+logo = pygame.image.load("logo.png")
+logo_redim = pygame.transform.scale(logo, (screen_w/1.5, screen_h/4))
 
 image_lvl1 = pygame.image.load("1er_image_de_fond.jpeg")
 image_lvl1_redim = pygame.transform.scale(image_lvl1, (screen_w, screen_h))
@@ -129,6 +130,12 @@ erreur_id = [font.render("Cet identifiant existe deja.", True, "red"),False]
 erreur_existe = [font.render("Cet identifiant n'existe pas.", True, "red"),False]
 erreur_valide = [font.render("Veuillez entrer une valeur valide.", True, "red"),False]
 erreur_pw = [font.render("Mot de passe incorrect.", True, "red"),False]
+
+logo_connexion = pygame.image.load("connexion.png")
+logo_connexion_redim = pygame.transform.scale(logo_connexion, (screen_w/2, screen_h/6))
+
+logo_inscription = pygame.image.load("inscription.png")
+logo_inscription_redim = pygame.transform.scale(logo_inscription, (screen_w/2, screen_h/6))
 
 # Menu
 largeur_bouton = 280
@@ -184,13 +191,11 @@ while play:
                     pour_temps = True
             elif pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
-
-            #RICHARD
-                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                #RICHARD
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
                     menu = False
                     scores = True
-                    break
-            
             elif pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 if compte["id"] == None:
                     pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
@@ -209,8 +214,9 @@ while play:
         # Affichage
         screen.blit(image_menu_redim, (0, 0))
 
+        screen.blit(logo_redim,logo_redim.get_rect(center=(screen_w/2,y1/2)))
 
-        pygame.draw.rect(screen, ("blue"), pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton), border_radius=12)
+        pygame.draw.rect(screen, ("black"), pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton), border_radius=12)
         texte = font.render("Jouer", True, (255, 255, 255))
         screen.blit(texte, texte.get_rect(center=pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton).center))
 
@@ -227,7 +233,7 @@ while play:
             texte = font.render("Se déconnecter", True, (255, 255, 255))
             screen.blit(texte, texte.get_rect(center=pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).center))
 
-        affichage_compte = font.render(compte["id"], True, (0, 0, 0))
+        affichage_compte = font.render(compte["id"], True, "white")
         screen.blit(affichage_compte, affichage_compte.get_rect(center=(60, screen_h-60)))
 
         # Mise à jour de l'affichage
@@ -242,21 +248,13 @@ while play:
             if event.type == pygame.QUIT:
                 scores = False
                 play = False
-                break
-
             if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 scores = False
                 menu = True
-                break
-
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if event.type == pygame.MOUSEBUTTONDOWN:
                 if fleche_rect.collidepoint(event.pos):
                     scores = False
                     menu = True
-                    break
-
-        if not scores:
-            break
 
         screen.fill((19, 22, 32))
 
@@ -295,6 +293,7 @@ while play:
 
     # Formulaire
     while form:
+
         # Variables
         position_souris = pygame.mouse.get_pos()
 
@@ -306,10 +305,12 @@ while play:
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     form = False
+
             #Champ d'écriture
             if event.type == pygame.MOUSEBUTTONDOWN:
                 champ_id_actif = pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton).collidepoint(event.pos)
                 champ_pw_actif = pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).collidepoint(event.pos)
+
             #Ecriture
             if event.type == pygame.KEYDOWN and champ_id_actif:
                 if event.key == (pygame.K_RETURN or pygame.K_KP_ENTER):
@@ -327,6 +328,7 @@ while play:
                 else:
                     if event.unicode.isprintable():
                         pw_input += event.unicode
+
             #Survole de la souris
             if pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
@@ -375,6 +377,7 @@ while play:
                             erreur_valide[1] = True
                     id_input = ""
                     pw_input = ""
+
             #Clic sur le bouton bascule connexion/création
             elif pygame.Rect(redirect.get_rect(center=(screen_w/2,y3 + hauteur_bouton + 2*espacement))).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
@@ -387,6 +390,7 @@ while play:
                     creation = not(creation)
                     id_input = ""
                     pw_input = ""
+
             #Clic sur la fleche
             elif pygame.Rect(fleche_rect).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
@@ -404,26 +408,16 @@ while play:
         # Affichage
         if connexion:
             screen.blit(image_conexion_redim,(0,0))
+            screen.blit(logo_connexion_redim,logo_connexion_redim.get_rect(center=(screen_w/2,y1/2)))
         else:
             screen.blit(image_creation_redim,(0,0))
-
-        #Titre de la page
-        if connexion:
-            title = titre.render("Connexion", True, "black")
-            screen.blit(image_conexion_redim, (0, 0))
-        else:
-            title = titre.render("Créer un compte", True, "black")
-            screen.blit(image_creation_redim, (0, 0))
-
-        screen.blit(title, title.get_rect(center=(screen_w/2,y1/2)))
+            screen.blit(logo_inscription_redim,logo_inscription_redim.get_rect(center=(screen_w/2,y1/2)))
 
         #Bouton de bascule connexion/création
         if connexion:
             redirect = font.render("Créer un compte", True, "white")
-            screen.blit(image_conexion_redim, (0, 0))
         else:
             redirect = font.render("Se connecter", True, "white")
-            screen.blit(image_creation_redim, (0, 0))
         screen.blit(redirect, redirect.get_rect(center=(screen_w/2,y3 + hauteur_bouton + 2*espacement)))
 
         #Affichage des textes
@@ -518,44 +512,3 @@ cursor.close()
 BDD.close()
 pygame.quit()
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-#partie de Bilal
-
-"""GPIO.setmode(GPIO.BCM)
-
-GPIO.setup(num_pin, GPIO.IN)
-
-
-button = GroveButton(22)
-
-def on_press(t):
-
-
-def on_release(t):
-
-
-button.on_press = on_press
-button.on_release = on_release
-
-
-
-
-pygame.mixer.init()
-pygame.mixer.music.load("ACDC - Highway to Hell (Official Video).mp3")  # Fonctionne aussi avec un fichier .wav
-pygame.mixer.music.play()
-
-while pygame.mixer.music.get_busy():
-    time.sleep(0.5)"""
