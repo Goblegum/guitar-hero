@@ -93,6 +93,11 @@ compte = {"id" : None, "pw" : None}
 play = True
 menu = True
 form = False
+
+#RICHARD
+scores = False
+
+
 guitar = False
 pour_temps = False
 font = pygame.font.Font(None, 32)
@@ -179,6 +184,13 @@ while play:
                     pour_temps = True
             elif pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+
+            #RICHARD
+                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    menu = False
+                    scores = True
+                    break
+            
             elif pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 if compte["id"] == None:
                     pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
@@ -222,6 +234,63 @@ while play:
         pygame.display.flip()
             
         # Limite à 60 images par seconde
+        clock.tick(60)
+
+    #RICHARD
+    while scores:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                scores = False
+                play = False
+                break
+
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                scores = False
+                menu = True
+                break
+
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if fleche_rect.collidepoint(event.pos):
+                    scores = False
+                    menu = True
+                    break
+
+        if not scores:
+            break
+
+        screen.fill((19, 22, 32))
+
+        marge = screen_w // 16
+        espace = screen_w // 40
+        largeur_dispo = screen_w - 2 * marge - espace
+        largeur_classement = largeur_dispo * 3 // 5
+        haut = screen_h // 4
+        hauteur = screen_h // 2
+
+        classement = pygame.Rect(marge, haut, largeur_classement, hauteur)
+        record = pygame.Rect(
+            classement.right + espace, haut,
+            largeur_dispo - largeur_classement, hauteur
+        )
+
+        texte = font.render("SCORES", True, "white")
+        screen.blit(texte, texte.get_rect(center=(screen_w // 2, haut // 2)))
+
+        for panneau, nom in (
+            (classement, "Classement général"),
+            (record, "Record personnel"),
+        ):
+            pygame.draw.rect(screen, (32, 38, 53), panneau, border_radius=14)
+            texte = font.render(nom, True, "white")
+            screen.blit(texte, texte.get_rect(midtop=(panneau.centerx, haut + 16)))
+
+        for colonne, nom in enumerate(("Rang", "Joueur", "Score")):
+            x = classement.left + classement.width * (2 * colonne + 1) // 6
+            texte = font.render(nom, True, (104, 218, 166))
+            screen.blit(texte, texte.get_rect(midtop=(x, haut + hauteur // 4)))
+
+        screen.blit(fleche_redim, fleche_rect)
+        pygame.display.flip()
         clock.tick(60)
 
     # Formulaire
