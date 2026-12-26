@@ -28,34 +28,64 @@ clock = pygame.time.Clock()
 
 #Classe pour les touches
 class Touche:
-    def __init__(self, etat, position,pin):
-        self.etat = etat
-        self.position_initiale = position
-        self.position = position
-        self.rect = pygame.Rect(position[0], position[1], 80, 80)
+    def __init__(self, etat, position, pin):
+        self.etat = etat  # ("repo", "presque" ou "perfect")
+        self.position_initiale = position  # (x, y_touches) = la ligne cible
+        self.position = (position[0], -80)
+        self.largeur = 80
+        self.hauteur = 80
+        self.rect = pygame.Rect(self.position[0], self.position[1], self.largeur, self.hauteur)
         self.pin = pin
+        self.vitesse = 6  # Pixels par frame (à ajuster selon la hauteur de ton écran)
 
     def dessiner(self, surface):
-        #methode pour dessiner la touche sur l'écran
+        # Méthode pour dessiner la touche sur l'écran
         if self.etat == "presque":
-            pygame.draw.rect(surface, "yellow", self.rect)
+            pygame.draw.rect(surface, "yellow", self.rect, border_radius=10)
         elif self.etat == "perfect":
-            pygame.draw.rect(surface, "green", self.rect)
+            pygame.draw.rect(surface, "green", self.rect, border_radius=10)
 
-    
+    def descendre(self):
+        # Fait descendre la touche du haut de l'écran vers la ligne y_touches
+        if self.etat != "repo":
+            y = self.position[1] + self.vitesse
+            self.position = (self.position_initiale[0], y)
+            self.rect = pygame.Rect(self.position[0], self.position[1], self.largeur, self.hauteur)
+
+            cible_y = self.position_initiale[1]
+            # Zone "perfect" autour de la ligne cible
+            if (cible_y - 45) <= self.position[1] <= (cible_y + 45):
+                self.changer_etat("perfect")
+            # Si la note a dépassé la ligne cible sans être appuyée -> ratée, retour en "repo"
+            elif self.position[1] > (cible_y + 45):
+                self.changer_etat("repo")
+
     def changer_etat(self, nouvel_etat):
-        #methode pour changer l'état de la touche
+        # Change l'état de la touche ; si on lance une note ("presque"), elle repart d'en haut
         self.etat = nouvel_etat
-        if nouvel_etat == "presque":
-            self.position = (self.position_initiale[0], screen_h)
-            self.rect = pygame.Rect(self.position[0], self.position[1], 80, 280)
+        if nouvel_etat == "presque" and self.position[1] > self.position_initiale[1]:
+            self.position = (self.position_initiale[0], 0)
+            self.rect = pygame.Rect(self.position[0], self.position[1], self.largeur, self.hauteur)
+        elif nouvel_etat == "repo":
+            self.position = (self.position_initiale[0], -self.hauteur)
+            self.rect = pygame.Rect(self.position[0], self.position[1], self.largeur, self.hauteur)
 
+    def lancer_note(self):
+        # Fait apparaître une note en haut si la touche est au repos
+        if self.etat == "repo":
+            self.position = (self.position_initiale[0], 0)
+            self.rect = pygame.Rect(self.position[0], self.position[1], self.largeur, self.hauteur)
+            self.etat = "presque"
     
     def est_appuyee(self):
-        #methode pour vérifier si la touche est pressée
-        return GPIO.input(self.pin) == GPIO.HIGH
+        # Version CLAVIER pour tester sur PC
+        touches_clavier = pygame.key.get_pressed()
+        return touches_clavier[self.pin]
+        
+        # Version RASPBERRY PI:
+        #return GPIO.input(self.pin) == GPIO.HIGH
 
-    #methode pour mettre la touche en haut et la mettre dans l'etat "presque"
+
 
     
 
@@ -81,10 +111,18 @@ x1=x_touches -1 * (largeur_touche + espacement_touche)
 x2=x_touches + 0 * (largeur_touche + espacement_touche)
 x3=x_touches + 1 * (largeur_touche + espacement_touche)
 
-
+"""
 touches1=Touche("repo", (x1, y_touches), 22)
 touches2=Touche("presque", (x2, y_touches), 23)
 touches3=Touche("perfect", (x3, y_touches), 24)
+"""
+
+# Version CLAVIER (flèches directionnelles)
+touches1 = Touche("repo", (x1, y_touches), pygame.K_LEFT)
+touches2 = Touche("repo", (x2, y_touches), pygame.K_DOWN)
+touches3 = Touche("repo", (x3, y_touches), pygame.K_RIGHT)
+
+
 
 # Global
 BDD = sqlite3.connect("BDD_GH.db")
@@ -93,19 +131,13 @@ compte = {"id" : None, "pw" : None}
 play = True
 menu = True
 form = False
-#RICHARD
-scores = False
 guitar = False
 pour_temps = False
 font = pygame.font.Font(None, 32)
 titre = pygame.font.Font(None, 120)
-
 fleche = pygame.image.load("fleche.png").convert_alpha()
 fleche_redim = pygame.transform.scale(fleche, (100, 100))
 fleche_rect = fleche_redim.get_rect(center=(100,100))
-
-logo = pygame.image.load("logo.png")
-logo_redim = pygame.transform.scale(logo, (screen_w/1.5, screen_h/4))
 
 image_lvl1 = pygame.image.load("1er_image_de_fond.jpeg")
 image_lvl1_redim = pygame.transform.scale(image_lvl1, (screen_w, screen_h))
@@ -130,12 +162,6 @@ erreur_id = [font.render("Cet identifiant existe deja.", True, "red"),False]
 erreur_existe = [font.render("Cet identifiant n'existe pas.", True, "red"),False]
 erreur_valide = [font.render("Veuillez entrer une valeur valide.", True, "red"),False]
 erreur_pw = [font.render("Mot de passe incorrect.", True, "red"),False]
-
-logo_connexion = pygame.image.load("connexion.png")
-logo_connexion_redim = pygame.transform.scale(logo_connexion, (screen_w/2, screen_h/6))
-
-logo_inscription = pygame.image.load("inscription.png")
-logo_inscription_redim = pygame.transform.scale(logo_inscription, (screen_w/2, screen_h/6))
 
 # Menu
 largeur_bouton = 280
@@ -191,11 +217,6 @@ while play:
                     pour_temps = True
             elif pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
-                #RICHARD
-                if event.type == pygame.MOUSEBUTTONDOWN:
-                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
-                    menu = False
-                    scores = True
             elif pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 if compte["id"] == None:
                     pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
@@ -214,9 +235,8 @@ while play:
         # Affichage
         screen.blit(image_menu_redim, (0, 0))
 
-        screen.blit(logo_redim,logo_redim.get_rect(center=(screen_w/2,y1/2)))
 
-        pygame.draw.rect(screen, ("black"), pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton), border_radius=12)
+        pygame.draw.rect(screen, ("blue"), pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton), border_radius=12)
         texte = font.render("Jouer", True, (255, 255, 255))
         screen.blit(texte, texte.get_rect(center=pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton).center))
 
@@ -233,7 +253,7 @@ while play:
             texte = font.render("Se déconnecter", True, (255, 255, 255))
             screen.blit(texte, texte.get_rect(center=pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton).center))
 
-        affichage_compte = font.render(compte["id"], True, "white")
+        affichage_compte = font.render(compte["id"], True, (0, 0, 0))
         screen.blit(affichage_compte, affichage_compte.get_rect(center=(60, screen_h-60)))
 
         # Mise à jour de l'affichage
@@ -242,58 +262,8 @@ while play:
         # Limite à 60 images par seconde
         clock.tick(60)
 
-    #RICHARD
-    while scores:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                scores = False
-                play = False
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                scores = False
-                menu = True
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                if fleche_rect.collidepoint(event.pos):
-                    scores = False
-                    menu = True
-
-        screen.fill((19, 22, 32))
-
-        marge = screen_w // 16
-        espace = screen_w // 40
-        largeur_dispo = screen_w - 2 * marge - espace
-        largeur_classement = largeur_dispo * 3 // 5
-        haut = screen_h // 4
-        hauteur = screen_h // 2
-
-        classement = pygame.Rect(marge, haut, largeur_classement, hauteur)
-        record = pygame.Rect(
-            classement.right + espace, haut,
-            largeur_dispo - largeur_classement, hauteur
-        )
-
-        texte = font.render("SCORES", True, "white")
-        screen.blit(texte, texte.get_rect(center=(screen_w // 2, haut // 2)))
-
-        for panneau, nom in (
-            (classement, "Classement général"),
-            (record, "Record personnel"),
-        ):
-            pygame.draw.rect(screen, (32, 38, 53), panneau, border_radius=14)
-            texte = font.render(nom, True, "white")
-            screen.blit(texte, texte.get_rect(midtop=(panneau.centerx, haut + 16)))
-
-        for colonne, nom in enumerate(("Rang", "Joueur", "Score")):
-            x = classement.left + classement.width * (2 * colonne + 1) // 6
-            texte = font.render(nom, True, (104, 218, 166))
-            screen.blit(texte, texte.get_rect(midtop=(x, haut + hauteur // 4)))
-
-        screen.blit(fleche_redim, fleche_rect)
-        pygame.display.flip()
-        clock.tick(60)
-
     # Formulaire
     while form:
-
         # Variables
         position_souris = pygame.mouse.get_pos()
 
@@ -305,12 +275,10 @@ while play:
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     form = False
-
             #Champ d'écriture
             if event.type == pygame.MOUSEBUTTONDOWN:
                 champ_id_actif = pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton).collidepoint(event.pos)
                 champ_pw_actif = pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton).collidepoint(event.pos)
-
             #Ecriture
             if event.type == pygame.KEYDOWN and champ_id_actif:
                 if event.key == (pygame.K_RETURN or pygame.K_KP_ENTER):
@@ -328,7 +296,6 @@ while play:
                 else:
                     if event.unicode.isprintable():
                         pw_input += event.unicode
-
             #Survole de la souris
             if pygame.Rect(x_menu, y1, largeur_bouton, hauteur_bouton).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
@@ -377,7 +344,6 @@ while play:
                             erreur_valide[1] = True
                     id_input = ""
                     pw_input = ""
-
             #Clic sur le bouton bascule connexion/création
             elif pygame.Rect(redirect.get_rect(center=(screen_w/2,y3 + hauteur_bouton + 2*espacement))).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
@@ -390,7 +356,6 @@ while play:
                     creation = not(creation)
                     id_input = ""
                     pw_input = ""
-
             #Clic sur la fleche
             elif pygame.Rect(fleche_rect).collidepoint(position_souris):
                 pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
@@ -408,16 +373,26 @@ while play:
         # Affichage
         if connexion:
             screen.blit(image_conexion_redim,(0,0))
-            screen.blit(logo_connexion_redim,logo_connexion_redim.get_rect(center=(screen_w/2,y1/2)))
         else:
             screen.blit(image_creation_redim,(0,0))
-            screen.blit(logo_inscription_redim,logo_inscription_redim.get_rect(center=(screen_w/2,y1/2)))
+
+        #Titre de la page
+        if connexion:
+            title = titre.render("Connexion", True, "black")
+            screen.blit(image_conexion_redim, (0, 0))
+        else:
+            title = titre.render("Créer un compte", True, "black")
+            screen.blit(image_creation_redim, (0, 0))
+
+        screen.blit(title, title.get_rect(center=(screen_w/2,y1/2)))
 
         #Bouton de bascule connexion/création
         if connexion:
             redirect = font.render("Créer un compte", True, "white")
+            screen.blit(image_conexion_redim, (0, 0))
         else:
             redirect = font.render("Se connecter", True, "white")
+            screen.blit(image_creation_redim, (0, 0))
         screen.blit(redirect, redirect.get_rect(center=(screen_w/2,y3 + hauteur_bouton + 2*espacement)))
 
         #Affichage des textes
@@ -465,40 +440,114 @@ while play:
             
         # Limite à 60 images par seconde
         clock.tick(60)
-
+        
     while guitar:
         if pour_temps:
             start_time = pygame.time.get_ticks()
             pour_temps = False
-            score=0
-        # Evenements
+            score = 0
+            musique = False
+            nb_notes = 0
+            prochaine_note = 0
+            # On remet les 3 touches au repos au début de la partie
+            for t in [touches1, touches2, touches3]:
+                t.changer_etat("repo")
+
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 guitar = False
+                play = False
                 pygame.quit()
                 sys.exit()
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
+                    pygame.mixer.music.stop()
                     guitar = False
+                    menu = True
 
-        # Affichage
+        # Affichage du fond et de la ligne cible
         screen.blit(image_lvl1_redim, (0, 0))
+        pygame.draw.line(screen, (0, 0, 0), (0, y_touches), (screen_w, y_touches), 4)
 
-        for touche in [touches1, touches2, touches3]:
-            touche.dessiner(screen)
-        pygame.draw.line(screen, (0, 0, 0), (0, y_touches), (screen_w, y_touches), 2)
+        temps_ecoule = pygame.time.get_ticks() - start_time
 
-        #decompte quand on viens de cliquer sur jouer
-        if (pygame.time.get_ticks() - start_time) < 3000:
-            decompte = titre.render(str(3 - (pygame.time.get_ticks()-start_time )// 1000), True, "black")
+        # Décompte 3, 2, 1
+        if temps_ecoule < 3000:
+            decompte = titre.render(str(3 - temps_ecoule // 1000), True, "black")
             screen.blit(decompte, decompte.get_rect(center=(screen_w / 2, screen_h / 2)))
 
-        #lancement de la musique après le décompte
-        if pygame.time.get_ticks() >= 3000 and (pygame.time.get_ticks() - start_time) < 4000:
+        # Lancement de la musique une seule fois après le décompte
+        elif not musique:
             jouer_musique()
+            musique = True
+            debut_musique = pygame.time.get_ticks()
+
+        # Phase de jeu active
+        if musique:
+            temps_musique = pygame.time.get_ticks() - debut_musique
+            touches = [touches1, touches2, touches3]
+
+            # On lance les notes selon un rythme varié jusqu'à 75 secondes (fin du 1er refrain)
+            if temps_musique < 75000 and temps_musique >= prochaine_note:
+
+                # --- 1. INTRO (de 0 à 18 secondes) ---
+                if temps_musique < 18000:
+                    if nb_notes % 3 == 0:
+                        touches1.lancer_note()
+                        prochaine_note += 520
+                    elif nb_notes % 3 == 1:
+                        touches2.lancer_note()
+                        prochaine_note += 520
+                    else:
+                        touches3.lancer_note()
+                        prochaine_note += 1040  # Pause deux fois plus longue
+
+                # --- 2. COUPLET (de 18 à 48 secondes) ---
+                elif temps_musique < 48000:
+                    if nb_notes % 3 != 0:
+                        touches[temps_musique % 3].lancer_note()
+                        prochaine_note += 520
+                    else:
+                        prochaine_note += 780  # Pause d'un temps et demi
+
+                # --- 3. REFRAIN (de 48 à 75 secondes) ---
+                else:
+                    touches[temps_musique % 3].lancer_note()
+                    if nb_notes % 2 == 0:
+                        touches[(temps_musique + 1) % 3].lancer_note()
+                        prochaine_note += 520
+                    else:
+                        prochaine_note += 260  # Enchaînement plus rapide
+
+                nb_notes += 1
+
+            # Mise à jour, dessin et vérification des appuis GPIO pour chaque touche
+            for touche in touches:
+                touche.descendre()
+                touche.dessiner(screen)
+
+                if touche.est_appuyee():
+                    if touche.etat == "perfect":
+                        touche.changer_etat("repo")
+                        score += 10
+                    elif touche.etat == "presque":
+                        touche.changer_etat("repo")
+                        score += 5
+                    elif touche.etat == "repo":
+                        score -= 2
+
+            # Affichage du score
+            score_screen = titre.render(str(score), True, "white")
+            screen.blit(score_screen, score_screen.get_rect(center=(screen_w / 2, 80)))
+
+            # Fin automatique après le premier refrain (76s) -> retour au menu
+            if temps_musique >= 76000:
+                pygame.mixer.music.stop()
+                guitar = False
+                menu = True
 
         # Mise à jour de l'affichage
-        pygame.display.flip() 
+        pygame.display.flip()
         clock.tick(60)
 
     # Mise à jour de l'affichage
@@ -511,4 +560,3 @@ while play:
 cursor.close()
 BDD.close()
 pygame.quit()
-
