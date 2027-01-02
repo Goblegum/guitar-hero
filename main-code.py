@@ -29,61 +29,74 @@ clock = pygame.time.Clock()
 #Classe pour les touches
 class Touche:
     def __init__(self, etat, position, pin):
-        self.etat = etat  # ("repo", "presque" ou "perfect")
+        self.etat = etat  # ("repo", "descente", "presque", "perfect" ou "appuyee")
         self.position_initiale = position  # (x, y_touches) = la ligne cible
         self.position = (position[0], -80)
-        self.largeur = 80
-        self.hauteur = 80
+        self.largeur = 100   
+        self.hauteur = 180   
         self.rect = pygame.Rect(self.position[0], self.position[1], self.largeur, self.hauteur)
         self.pin = pin
-        self.vitesse = 6  # Pixels par frame (à ajuster selon la hauteur de ton écran)
+        self.vitesse = 6
 
     def dessiner(self, surface):
-        # Méthode pour dessiner la touche sur l'écran
-        if self.etat == "presque":
+        # Couleur différente pour chaque état actif
+        if self.etat == "descente":
+            pygame.draw.rect(surface, "red", self.rect, border_radius=10)
+        elif self.etat == "presque":
             pygame.draw.rect(surface, "yellow", self.rect, border_radius=10)
         elif self.etat == "perfect":
             pygame.draw.rect(surface, "green", self.rect, border_radius=10)
+        elif self.etat == "appuyee":
+            pygame.draw.rect(surface, "grey", self.rect, border_radius=10)
 
     def descendre(self):
-        # Fait descendre la touche du haut de l'écran vers la ligne y_touches
         if self.etat != "repo":
             y = self.position[1] + self.vitesse
             self.position = (self.position_initiale[0], y)
             self.rect = pygame.Rect(self.position[0], self.position[1], self.largeur, self.hauteur)
 
-            cible_y = self.position_initiale[1]
-            # Zone "perfect" autour de la ligne cible
-            if (cible_y - 45) <= self.position[1] <= (cible_y + 45):
-                self.changer_etat("perfect")
-            # Si la note a dépassé la ligne cible sans être appuyée -> ratée, retour en "repo"
-            elif self.position[1] > (cible_y + 45):
-                self.changer_etat("repo")
+            # On se base sur le centre vertical du rectangle
+            centre_y = self.position[1] + (self.hauteur // 2)
+            # On remonte légèrement la cible de 35 px pour que le "perfect" arrive un peu plus tôt
+            cible_y = self.position_initiale[1] - 35
+
+            debut_presque = cible_y * (2 / 3)
+            marge_perfect = cible_y / 14
+            fin_presque = cible_y + (cible_y / 10)
+
+            if self.etat == "appuyee":
+                if centre_y > fin_presque:
+                    self.changer_etat("repo")
+            else:
+                if (cible_y - marge_perfect) <= centre_y <= (cible_y + marge_perfect):
+                    self.changer_etat("perfect")
+                elif (debut_presque <= centre_y < (cible_y - marge_perfect)) or ((cible_y + marge_perfect) < centre_y <= fin_presque):
+                    self.changer_etat("presque")
+                elif centre_y < debut_presque:
+                    self.changer_etat("descente")
+                elif centre_y > fin_presque:
+                    self.changer_etat("repo")
 
     def changer_etat(self, nouvel_etat):
-        # Change l'état de la touche ; si on lance une note ("presque"), elle repart d'en haut
         self.etat = nouvel_etat
-        if nouvel_etat == "presque" and self.position[1] > self.position_initiale[1]:
-            self.position = (self.position_initiale[0], 0)
-            self.rect = pygame.Rect(self.position[0], self.position[1], self.largeur, self.hauteur)
-        elif nouvel_etat == "repo":
+        if nouvel_etat == "repo":
             self.position = (self.position_initiale[0], -self.hauteur)
             self.rect = pygame.Rect(self.position[0], self.position[1], self.largeur, self.hauteur)
 
     def lancer_note(self):
-        # Fait apparaître une note en haut si la touche est au repos
+        # La note part en haut dans l'état "descente" (0 point)
         if self.etat == "repo":
             self.position = (self.position_initiale[0], 0)
             self.rect = pygame.Rect(self.position[0], self.position[1], self.largeur, self.hauteur)
-            self.etat = "presque"
-    
+            self.etat = "descente"
+
     def est_appuyee(self):
         # Version CLAVIER pour tester sur PC
         touches_clavier = pygame.key.get_pressed()
         return touches_clavier[self.pin]
-        
+
         # Version RASPBERRY PI:
-        #return GPIO.input(self.pin) == GPIO.HIGH
+        # return GPIO.input(self.pin) == GPIO.HIGH
 
 #fonction pour jouer la musique avec le speaker du raspberry pi
 def jouer_musique():
@@ -97,7 +110,7 @@ longeur_touche=280
 espacement_touche= (screen_w-(3*largeur_touche))/4
 
 x_touches = (screen_w ) // 2
-y_touches = (screen_h) // 2
+y_touches = int(screen_h * 2 / 3)
 
 x1=x_touches -1 * (largeur_touche + espacement_touche)
 x2=x_touches + 0 * (largeur_touche + espacement_touche)
@@ -506,11 +519,18 @@ while play:
             pour_temps = False
             score = 0
             musique = False
+            fin_partie = False
             nb_notes = 0
             prochaine_note = 0
-            # On remet les 3 touches au repos au début de la partie
             for t in [touches1, touches2, touches3]:
                 t.changer_etat("repo")
+
+        touches = [touches1, touches2, touches3]
+        position_souris = pygame.mouse.get_pos()
+
+        # Boutons de l'écran de fin
+        btn_rejouer = pygame.Rect(x_menu, y2, largeur_bouton, hauteur_bouton)
+        btn_menu = pygame.Rect(x_menu, y3, largeur_bouton, hauteur_bouton)
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -524,92 +544,132 @@ while play:
                     guitar = False
                     menu = True
 
-        # Affichage du fond et de la ligne cible
+                # Vérification des appuis clavier (1 seule fois par pression)
+                if musique and not fin_partie:
+                    for touche in touches:
+                        if event.key == touche.pin:
+                            if touche.etat == "perfect":
+                                touche.changer_etat("repo")
+                                score += 10
+                            elif touche.etat == "presque":
+                                touche.changer_etat("appuyee")  # Devient grise et continue de descendre
+                                score += 5
+                            elif touche.etat == "descente":
+                                touche.changer_etat("appuyee")  # Devient grise, 0 point
+                            elif touche.etat == "appuyee":
+                                # Déjà appuyée : 0 point
+                                pass
+                            elif touche.etat == "repo":
+                                score -= 2
+                            if score < 0:
+                                score = 0
+            # Clics sur les boutons de l'écran de fin
+            elif event.type == pygame.MOUSEBUTTONDOWN and fin_partie:
+                if btn_rejouer.collidepoint(position_souris):
+                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
+                    pour_temps = True
+                elif btn_menu.collidepoint(position_souris):
+                    pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
+                    guitar = False
+                    menu = True
+
+        # Affichage du fond
         screen.blit(image_lvl1_redim, (0, 0))
-        pygame.draw.line(screen, (0, 0, 0), (0, y_touches), (screen_w, y_touches), 4)
 
-        temps_ecoule = pygame.time.get_ticks() - start_time
+        # ÉCRAN DE FIN DE PARTIE
+        if fin_partie:
+            if btn_rejouer.collidepoint(position_souris) or btn_menu.collidepoint(position_souris):
+                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+            else:
+                pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
 
-        # Décompte 3, 2, 1
-        if temps_ecoule < 3000:
-            decompte = titre.render(str(3 - temps_ecoule // 1000), True, "black")
-            screen.blit(decompte, decompte.get_rect(center=(screen_w / 2, screen_h / 2)))
+            txt_fin = titre.render("Partie terminée !", True, "white")
+            screen.blit(txt_fin, txt_fin.get_rect(center=(screen_w / 2, y1 - 80)))
 
-        # Lancement de la musique une seule fois après le décompte
-        elif not musique:
-            jouer_musique()
-            musique = True
-            debut_musique = pygame.time.get_ticks()
+            txt_score_final = titre.render(f"Score : {score}", True, (104, 218, 166))
+            screen.blit(txt_score_final, txt_score_final.get_rect(center=(screen_w / 2, y1 + 10)))
 
-        # Phase de jeu active
-        if musique:
-            temps_musique = pygame.time.get_ticks() - debut_musique
-            touches = [touches1, touches2, touches3]
+            pygame.draw.rect(screen, "green", btn_rejouer, border_radius=12)
+            texte_rejouer = font.render("Rejouer", True, (255, 255, 255))
+            screen.blit(texte_rejouer, texte_rejouer.get_rect(center=btn_rejouer.center))
 
-            # On lance les notes selon un rythme varié jusqu'à 75 secondes (fin du 1er refrain)
-            if temps_musique < 75000 and temps_musique >= prochaine_note:
+            pygame.draw.rect(screen, "grey", btn_menu, border_radius=12)
+            texte_menu = font.render("Revenir au menu", True, (255, 255, 255))
+            screen.blit(texte_menu, texte_menu.get_rect(center=btn_menu.center))
 
-                # --- 1. INTRO (de 0 à 18 secondes) ---
-                if temps_musique < 18000:
-                    if nb_notes % 3 == 0:
-                        touches1.lancer_note()
-                        prochaine_note += 520
-                    elif nb_notes % 3 == 1:
-                        touches2.lancer_note()
-                        prochaine_note += 520
+        #PARTIE EN COURS 
+        else:
+            pygame.draw.line(screen, (0, 0, 0), (0, y_touches), (screen_w, y_touches), 4)
+            temps_ecoule = pygame.time.get_ticks() - start_time
+
+            # Décompte 3, 2, 1
+            if temps_ecoule < 3000:
+                decompte = titre.render(str(3 - temps_ecoule // 1000), True, "black")
+                screen.blit(decompte, decompte.get_rect(center=(screen_w / 2, screen_h / 2)))
+
+            # Lancement de la musique une seule fois après le décompte
+            elif not musique:
+                jouer_musique()
+                musique = True
+                debut_musique = pygame.time.get_ticks()
+
+            # Phase de jeu active
+            if musique:
+                temps_musique = pygame.time.get_ticks() - debut_musique
+
+                # On lance les notes selon un rythme varié jusqu'à 71s (fin du 1er refrain)
+                if temps_musique < 70000 and temps_musique >= prochaine_note:
+
+                    # 1. INTRO (de 0 à 18 secondes)
+                    if temps_musique < 18000:
+                        if nb_notes % 3 == 0:
+                            touches1.lancer_note()
+                            prochaine_note += 520
+                        elif nb_notes % 3 == 1:
+                            touches2.lancer_note()
+                            prochaine_note += 520
+                        else:
+                            touches3.lancer_note()
+                            prochaine_note += 1040
+
+                    # 2. COUPLET (de 18 à 48 secondes)
+                    elif temps_musique < 48000:
+                        if nb_notes % 3 != 0:
+                            touches[temps_musique % 3].lancer_note()
+                            prochaine_note += 520
+                        else:
+                            prochaine_note += 780
+
+                    # 3. REFRAIN (de 48 à 70 secondes)
                     else:
-                        touches3.lancer_note()
-                        prochaine_note += 1040  # Pause deux fois plus longue
-
-                # --- 2. COUPLET (de 18 à 48 secondes) ---
-                elif temps_musique < 48000:
-                    if nb_notes % 3 != 0:
                         touches[temps_musique % 3].lancer_note()
-                        prochaine_note += 520
-                    else:
-                        prochaine_note += 780  # Pause d'un temps et demi
+                        if nb_notes % 2 == 0:
+                            touches[(temps_musique + 1) % 3].lancer_note()
+                            prochaine_note += 520
+                        else:
+                            prochaine_note += 260
 
-                # --- 3. REFRAIN (de 48 à 75 secondes) ---
-                else:
-                    touches[temps_musique % 3].lancer_note()
-                    if nb_notes % 2 == 0:
-                        touches[(temps_musique + 1) % 3].lancer_note()
-                        prochaine_note += 520
-                    else:
-                        prochaine_note += 260  # Enchaînement plus rapide
+                    nb_notes += 1
 
-                nb_notes += 1
+                # Mise à jour et dessin de chaque touche
+                for touche in touches:
+                    touche.descendre()
+                    touche.dessiner(screen)
 
-            # Mise à jour, dessin et vérification des appuis GPIO pour chaque touche
-            for touche in touches:
-                touche.descendre()
-                touche.dessiner(screen)
+                # Affichage du score pendant la partie
+                score_screen = titre.render(str(score), True, "white")
+                screen.blit(score_screen, score_screen.get_rect(center=(screen_w / 2, 80)))
 
-                if touche.est_appuyee():
-                    if touche.etat == "perfect":
-                        touche.changer_etat("repo")
-                        score += 10
-                    elif touche.etat == "presque":
-                        touche.changer_etat("repo")
-                        score += 5
-                    elif touche.etat == "repo":
-                        score -= 2
-
-            # Affichage du score
-            score_screen = titre.render(str(score), True, "white")
-            screen.blit(score_screen, score_screen.get_rect(center=(screen_w / 2, 80)))
-
-            # Fin automatique après le premier refrain (71s)
-            if temps_musique >= 71000:
-                pygame.mixer.music.stop()
-                guitar = False
-                menu = True
-                if compte["id"] != None:
-                    cursor.execute(
-                        "INSERT INTO Scores (Name, Score) VALUES (?, ?)",
-                        (compte["id"], score)
-                    )
-                    BDD.commit()
+                # Fin automatique après le premier refrain (71s) -> sauvegarde + écran de fin
+                if temps_musique >= 71000:
+                    pygame.mixer.music.stop()
+                    fin_partie = True
+                    if compte["id"] != None:
+                        cursor.execute(
+                            "INSERT INTO Scores (Name, Score) VALUES (?, ?)",
+                            (compte["id"], score)
+                        )
+                        BDD.commit()
 
         # Mise à jour de l'affichage
         pygame.display.flip()
